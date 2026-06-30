@@ -1,0 +1,35 @@
+# build output
+dist/
+.output/
+
+# pagefind index (regenerated on build)
+public/pagefind/
+dist/pagefind/
+
+# dependencies
+node_modules/
+
+# generated data (regenerated via `npm run data`) — keep sources
+src/data/states.json
+src/data/codes.json
+src/data/regions.json
+src/data/stats.json
+
+# logs / env
+*.log
+npm-debug.log*
+.env
+.env.local
+.env.production
+
+# astro / os
+.astro/
+.DS_Store
+Thumbs.db
+
+# test artifacts
+/home-*.png
+/.playwright-mcp/
+
+# vercel
+.vercel/

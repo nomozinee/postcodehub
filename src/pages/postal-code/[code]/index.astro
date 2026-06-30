@@ -1,0 +1,128 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { STATES } from '../../../lib/lookup';
+import { codeSeo } from '../../../data/seo.js';
+
+interface Loc {
+  town: string; townSlug: string | null;
+  lga: string; lgaSlug: string;
+  state: string; stateSlug: string;
+}
+
+export function getStaticPaths() {
+  const index = new Map<string, Loc[]>();
+  const add = (code: string, loc: Loc) => {
+    if (!index.has(code)) index.set(code, []);
+    const arr = index.get(code)!;
+    // dedupe by town+lga
+    if (!arr.some((x) => x.town === loc.town && x.lga === loc.lga)) arr.push(loc);
+  };
+  for (const state of STATES) {
+    if (state.postalCode) add(state.postalCode, { town: state.capital || state.name, townSlug: null, lga: state.capital || state.name, lgaSlug: state.slug, state: state.name, stateSlug: state.slug });
+    for (const lga of state.lgas) {
+      if (lga.postalCode) add(lga.postalCode, { town: lga.name, townSlug: null, lga: lga.name, lgaSlug: lga.slug, state: state.name, stateSlug: state.slug });
+      for (const t of lga.towns) {
+        if (t.postalCode) add(t.postalCode, { town: t.name, townSlug: t.slug, lga: lga.name, lgaSlug: lga.slug, state: state.name, stateSlug: state.slug });
+      }
+    }
+  }
+  return [...index.entries()].map(([code, locations]) => ({
+    params: { code },
+    props: { code, locations: locations.sort((a, b) => a.state.localeCompare(b.state)) },
+  }));
+}
+
+const { code, locations } = Astro.props;
+const statesInvolved = [...new Set(locations.map((l) => l.state))];
+const description = codeSeo({ code, locationCount: locations.length, locations: locations as any });
+const digit1 = code.charAt(0);
+
+const jsonLd = locations.slice(0, 10).map((loc) => ({
+  '@context': 'https://schema.org',
+  '@type': 'PostalAddress',
+  postalCode: code,
+  addressLocality: loc.lga,
+  addressRegion: loc.state,
+  addressCountry: 'NG',
+}));
+
+const crumbs = [{ name: 'Postal code', href: '/search/' }, { name: code }];
+---
+<Base
+  title={`Postal Code ${code} — Nigeria`}
+  description={description}
+  crumbs={crumbs}
+  jsonLd={jsonLd}
+>
+  <section class="bg-gradient-to-b from-ink-50 to-white">
+    <div class="container-x py-12">
+      <div class="flex flex-wrap items-center gap-6">
+        <div>
+          <span class="chip-brand">✓ Valid NIPOST code</span>
+          <h1 class="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">{code}</h1>
+          <p class="mt-2 text-lg text-ink-500">Nigerian postal code · used in {locations.length} location{locations.length === 1 ? '' : 's'}</p>
+        </div>
+        <button type="button" data-copy={code} class="btn-secondary">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+          <span data-copy-label>Copy code</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="container-x grid gap-12 py-14 lg:grid-cols-[1fr_300px]">
+    <main>
+      <section>
+        <h2 class="text-2xl font-bold sm:text-3xl">Where postal code {code} is used</h2>
+        <div class="mt-6 divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-200">
+          {locations.map((loc) => (
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-4">
+              <div>
+                <div class="font-semibold text-ink-900">{loc.town}</div>
+                <div class="text-sm text-ink-500">
+                  {loc.lga !== loc.town && `${loc.lga} · `}{loc.state} State
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                {loc.townSlug
+                  ? <a href={`/nigeria/${loc.stateSlug}/${loc.lgaSlug}/${loc.townSlug}/`} class="btn-secondary !py-1.5 !px-4 text-xs">View town</a>
+                  : <a href={`/nigeria/${loc.stateSlug}/${loc.lgaSlug}/`} class="btn-secondary !py-1.5 !px-4 text-xs">View LGA</a>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="mt-12 prose-tight">
+        <h2 class="text-2xl font-bold">About postal code {code}</h2>
+        <p class="mt-4 text-ink-600">{description}</p>
+        <p class="mt-4 text-ink-600">The first digit of a Nigerian postal code identifies one of the country’s nine postal regions. Code {code} begins with <strong>{digit1}</strong>, which places it within the {digit1 === '1' ? 'Lagos / South-West' : digit1 === '9' ? 'Federal Capital Territory (Abuja) / North-Central' : 'northern'} postal region. The remaining digits narrow the code down to the specific delivery area.</p>
+      </section>
+    </main>
+
+    <aside class="space-y-6">
+      <div class="card">
+        <h3 class="text-sm font-semibold text-ink-900">Summary</h3>
+        <dl class="mt-4 space-y-3 text-sm">
+          <div class="flex justify-between"><dt class="text-ink-500">Code</dt><dd class="font-mono font-semibold text-ink-900">{code}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-500">Length</dt><dd class="text-ink-800">6 digits ✓</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-500">Locations</dt><dd class="text-ink-800">{locations.length}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-500">State(s)</dt><dd class="text-ink-800">{statesInvolved.join(', ')}</dd></div>
+        </dl>
+      </div>
+    </aside>
+  </div>
+</Base>
+
+<script>
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const code = btn.getAttribute('data-copy') || '';
+      const label = btn.querySelector('[data-copy-label]');
+      try {
+        await navigator.clipboard.writeText(code);
+        if (label) { const o = label.textContent; label.textContent = 'Copied!'; setTimeout(() => (label.textContent = o), 1500); }
+      } catch {}
+    });
+  });
+</script>

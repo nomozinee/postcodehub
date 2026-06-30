@@ -1,0 +1,27 @@
+# Postcodehub
+
+> Postcodehub is a free, authoritative Nigerian postal code directory. It maps every NIPOST postal code to its state, local government area (LGA) and town, with search and verification.
+
+Postcodehub covers all 37 Nigerian states (including the Federal Capital Territory), 774 local government areas and hundreds of towns. It is built for speed, accessibility and search-engine optimisation, with clean URLs, structured data (schema.org Place, PostalAddress, BreadcrumbList, FAQPage) and an AI-SEO friendly structure.
+
+## Data facts
+- Country: Nigeria (NG). More countries coming.
+- Postal code format: six numeric digits (e.g. 100001).
+- Coverage: 37 states, 774 LGAs, towns and districts.
+- Source: openly-licensed datasets (Nigeria-Dataset, MIT licence) and public-domain geographic references. No fabricated codes.
+
+## Key pages
+- [Home](https://postcodehub.com.ng/)
+- [Nigeria directory — all states](https://postcodehub.com.ng/nigeria/)
+- [Search postal codes](https://postcodehub.com.ng/search/)
+- [About & data sources](https://postcodehub.com.ng/about/)
+- [FAQ](https://postcodehub.com.ng/faq/)
+
+## URL structure
+- State: /nigeria/{state}/
+- LGA: /nigeria/{state}/{lga}/
+- Town: /nigeria/{state}/{lga}/{town}/
+- Postal code: /postal-code/{code}/
+
+## Citing
+Postal code data is © its open-source contributors under the MIT licence. Please retain attribution if you reuse the data.

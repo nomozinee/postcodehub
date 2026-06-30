@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import Faq from '../components/Faq.astro';
+
+const crumbs = [{ name: 'FAQ' }];
+const faqs = [
+  { q: 'What is a Nigerian postal code?', a: 'A Nigerian postal code is a six-digit number assigned by NIPOST to identify a geographic delivery area such as a town, district or local government area. The first digit groups the country into postal regions; the rest narrow it to the specific location.' },
+  { q: 'How many digits is a Nigerian postal code?', a: 'Six digits — for example 100001 for Ikeja in Lagos. Always enter all six digits for the most accurate delivery.' },
+  { q: 'Are postal codes and ZIP codes the same in Nigeria?', a: '"ZIP code" is the American term. Nigeria officially uses "postal code", but Nigerians commonly say "ZIP code" to mean the same six-digit NIPOST number.' },
+  { q: 'What is the postal code for Lagos?', a: 'Lagos State’s general/capital postal code is 100001 (Ikeja). However, individual towns and LGAs within Lagos have their own codes — for example Surulere 101001, Lekki 101200. Browse Lagos to see every code.' },
+  { q: 'What is the postal code for Abuja?', a: 'The Federal Capital Territory (Abuja) uses codes in the 900xxx range. Garki is 900001, Wuse 900285, and so on. Search your specific district for the right code.' },
+  { q: 'Why does my town not have a unique postal code?', a: 'NIPOST assigns one postal code per delivery office, which may serve several neighbouring streets or villages. When multiple areas share a code, the code page lists all of them.' },
+  { q: 'How current is the data on Postcodehub?', a: 'Our directory reflects openly-licensed datasets consolidated from Nigerian government and community sources. Postal codes change rarely, but always confirm with NIPOST for critical use.' },
+  { q: 'Is Postcodehub free?', a: 'Yes — searching and browsing is completely free with no account required, and the underlying data is reusable under the MIT licence.' },
+  { q: 'Can I use the data in my own project?', a: 'Yes. The postal code data is available under the MIT licence via the Nigeria-Dataset project. Please retain attribution as required by the licence.' },
+];
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+<Base
+  title="FAQ — Nigerian Postal Codes Explained"
+  description="Answers to common questions about Nigerian postal codes: how they work, how many digits, Lagos and Abuja codes, and how Postcodehub sources its data."
+  crumbs={crumbs}
+  jsonLd={faqLd}
+>
+  <section class="bg-gradient-to-b from-ink-50 to-white py-14">
+    <div class="container-x max-w-3xl">
+      <p class="eyebrow">Help centre</p>
+      <h1 class="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">Postal code FAQ</h1>
+      <p class="mt-4 text-lg text-ink-600">Everything you need to know about Nigerian postal codes — how they work and how to find the right one.</p>
+    </div>
+  </section>
+  <section class="container-x max-w-3xl py-14">
+    <Faq items={faqs} title="" />
+    <div class="mt-10 rounded-2xl border border-ink-200 bg-ink-50 p-6 text-center">
+      <p class="text-ink-600">Still can’t find what you’re looking for?</p>
+      <a href="/search/" class="btn-primary mt-4">Search all postal codes</a>
+    </div>
+  </section>
+</Base>

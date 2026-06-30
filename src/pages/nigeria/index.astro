@@ -1,0 +1,49 @@
+---
+import Base from '../../layouts/Base.astro';
+import StateCard from '../../components/StateCard.astro';
+import SearchBar from '../../components/SearchBar.astro';
+import { STATES, REGIONS, STATS } from '../../lib/lookup';
+
+const crumbs = [{ name: 'Nigeria' }];
+---
+<Base
+  title="Nigeria Postal Codes — All States, LGAs & Towns"
+  description={`Browse postal codes for all ${STATS.stateCount} Nigerian states, ${STATS.lgaCount} local government areas and ${STATS.townCount} towns. Find and verify any NIPOST postal code by state.`}
+  crumbs={crumbs}
+  jsonLd={[{
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Nigeria Postal Codes',
+    description: 'Directory of Nigerian postal codes by state, LGA and town.',
+    about: { '@type': 'Country', name: 'Nigeria' },
+  }]}
+>
+  <section class="border-b border-ink-100 bg-gradient-to-b from-ink-50 to-white py-14">
+    <div class="container-x">
+      <p class="eyebrow">🇳🇬 Nigeria directory</p>
+      <h1 class="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">Nigeria Postal Codes</h1>
+      <p class="mt-4 max-w-2xl text-lg text-ink-600">
+        Browse every state, local government area and town in Nigeria. Select a state to see all of
+        its LGAs and postal codes.
+      </p>
+      <div class="mt-7 max-w-2xl"><SearchBar /></div>
+    </div>
+  </section>
+
+  {REGIONS.map((region) => {
+    const regionStates = STATES.filter((s) => s.region === region.name);
+    return (
+      <section id={region.slug} class="section scroll-mt-20 py-14 sm:py-16">
+        <div class="container-x">
+          <div class="flex items-baseline justify-between gap-4">
+            <h2 class="text-2xl font-bold sm:text-3xl">{region.name}</h2>
+            <span class="chip">{region.stateCount} states</span>
+          </div>
+          <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {regionStates.map((state) => <StateCard state={state} />)}
+          </div>
+        </div>
+      </section>
+    );
+  })}
+</Base>

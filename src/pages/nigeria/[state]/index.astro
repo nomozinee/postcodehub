@@ -1,0 +1,168 @@
+---
+import Base from '../../../layouts/Base.astro';
+import SearchBar from '../../../components/SearchBar.astro';
+import { STATES, getState } from '../../../lib/lookup';
+import { lgaSeo } from '../../../data/seo.js';
+
+export function getStaticPaths() {
+  return STATES.map((s) => ({ params: { state: s.slug }, props: { state: s } }));
+}
+
+const { state } = Astro.props;
+const lgasWithCode = state.lgas.filter((l) => l.hasCode).length;
+const firstCoded = state.lgas.find((l) => l.hasCode);
+
+// Flatten a sample of towns across LGAs for internal linking + SEO.
+const townSample = state.lgas
+  .flatMap((l) => l.towns.filter((t) => t.postalCode).map((t) => ({ ...t, lgaSlug: l.slug, lgaName: l.name })))
+  .slice(0, 24);
+
+const siblings = STATES.filter((s) => s.region === state.region && s.slug !== state.slug).slice(0, 6);
+
+// OSM embed bbox (no API key required)
+const d = 0.6;
+const bbox = `${state.lng - d},${state.lat - d},${state.lng + d},${state.lat + d}`;
+const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${state.lat}%2C${state.lng}`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Place',
+  name: `${state.name} State`,
+  description: `Postal codes for ${state.name} State, Nigeria — ${state.lgaCount} LGAs and ${state.townCount} towns.`,
+  address: {
+    '@type': 'PostalAddress',
+    addressRegion: state.name,
+    addressCountry: 'NG',
+    ...(state.postalCode ? { postalCode: state.postalCode } : {}),
+  },
+  geo: { '@type': 'GeoCoordinates', latitude: state.lat, longitude: state.lng },
+};
+
+const crumbs = [
+  { name: 'Nigeria', href: '/nigeria/' },
+  { name: state.name },
+];
+---
+<Base
+  title={`${state.name} State Postal Codes — All LGAs & Towns`}
+  description={`Postal codes for ${state.name} State (${state.region}), Nigeria. Browse all ${state.lgaCount} local government areas and ${state.townCount} towns. Capital: ${state.capital}.`}
+  crumbs={crumbs}
+  jsonLd={jsonLd}
+>
+  <!-- State hero -->
+  <section class="border-b border-ink-100 bg-gradient-to-b from-ink-50 to-white">
+    <div class="container-x py-12">
+      <div class="grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+        <div>
+          <span class="chip-brand">{state.region} · Nigeria</span>
+          <h1 class="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">{state.name} State</h1>
+          {state.slogan && <p class="mt-2 text-lg italic text-ink-500">“{state.slogan}”</p>}
+          <div class="mt-6 flex flex-wrap gap-3">
+            <div class="card flex items-center gap-3 p-4">
+              <span class="text-xs uppercase tracking-wide text-ink-400">State code</span>
+              {state.postalCode ? <span class="badge-code">{state.postalCode}</span> : <span class="text-sm text-ink-500">—</span>}
+            </div>
+            {state.capital && (
+              <div class="card p-4">
+                <div class="text-xs uppercase tracking-wide text-ink-400">Capital</div>
+                <div class="mt-0.5 font-semibold text-ink-900">{state.capital}</div>
+              </div>
+            )}
+            {state.created && (
+              <div class="card p-4">
+                <div class="text-xs uppercase tracking-wide text-ink-400">Created</div>
+                <div class="mt-0.5 font-semibold text-ink-900">{state.created}</div>
+              </div>
+            )}
+          </div>
+          <div class="mt-6 max-w-xl"><SearchBar placeholder={`Search towns in ${state.name}…`} /></div>
+        </div>
+        {state.lat && (
+          <div class="overflow-hidden rounded-2xl border border-ink-200 shadow-card">
+            <iframe
+              title={`Map of ${state.name} State`}
+              src={mapSrc}
+              loading="lazy"
+              class="h-64 w-full lg:h-72"
+              style="border:0"
+            ></iframe>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <div class="container-x grid gap-12 py-14 lg:grid-cols-[1fr_300px]">
+    <main>
+      <!-- All LGAs -->
+      <section>
+        <div class="flex items-baseline justify-between">
+          <h2 class="text-2xl font-bold sm:text-3xl">Local government areas</h2>
+          <span class="text-sm text-ink-500">{state.lgaCount} LGAs · {lgasWithCode} with codes</span>
+        </div>
+        <div class="mt-6 grid gap-3 sm:grid-cols-2">
+          {state.lgas.map((lga) => (
+            <a href={`/nigeria/${state.slug}/${lga.slug}/`} class="card card-hover flex items-center justify-between no-underline">
+              <div>
+                <h3 class="font-semibold text-ink-900">{lga.name}</h3>
+                <p class="text-xs text-ink-500">{lga.townCount} town{lga.townCount === 1 ? '' : 's'}</p>
+              </div>
+              {lga.postalCode
+                ? <span class="badge-code">{lga.postalCode}</span>
+                : <span class="chip">ref {state.postalCode}</span>}
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- Towns preview -->
+      {townSample.length > 0 && (
+        <section class="mt-12">
+          <h2 class="text-2xl font-bold sm:text-3xl">Towns in {state.name}</h2>
+          <div class="mt-6 flex flex-wrap gap-2">
+            {townSample.map((t) => (
+              <a href={`/nigeria/${state.slug}/${t.lgaSlug}/${t.slug}/`} class="chip border border-ink-200 bg-white hover:border-brand-300 hover:text-brand-700">
+                {t.name} <span class="font-mono text-ink-400">{t.postalCode}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Other LGAs section removed — all LGAs now have pages and appear in the grid above. */}
+
+      <!-- SEO content -->
+      <section class="mt-12 prose-tight">
+        <h2 class="text-2xl font-bold">About {state.name} postal codes</h2>
+        <div class="mt-4 space-y-4 text-ink-600">
+          <p>{state.name} is a state in the {state.region} geopolitical zone of Nigeria{state.capital ? `, with its capital at ${state.capital}` : ''}. The {state.name} state postal code{state.postalCode ? ` is <strong class="text-ink-900">${state.postalCode}</strong>` : ''}, which covers the state capital and surrounding areas. Postal codes within {state.name} share a regional prefix and become more specific as you drill into local government areas and individual towns.</p>
+          <p>On this page you’ll find every local government area in {state.name} that has a verified postal code, along with the towns covered by each. Select an LGA to see its full list of towns and postal codes, or use the search bar to jump straight to a specific town or code.</p>
+          {firstCoded && <p>For example, the postal code for {firstCoded.name}, one of {state.name}’s local government areas, is {firstCoded.postalCode}. {lgaSeo(firstCoded, state)}</p>}
+        </div>
+      </section>
+    </main>
+
+    <!-- Sidebar -->
+    <aside class="space-y-6">
+      <div class="card">
+        <h3 class="text-sm font-semibold text-ink-900">At a glance</h3>
+        <dl class="mt-4 space-y-3 text-sm">
+          <div class="flex justify-between"><dt class="text-ink-500">Region</dt><dd class="font-medium text-ink-800">{state.region}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-500">LGAs</dt><dd class="font-medium text-ink-800">{state.lgaCount}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-500">Towns</dt><dd class="font-medium text-ink-800">{state.townCount}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-500">Codes listed</dt><dd class="font-medium text-ink-800">{lgasWithCode}</dd></div>
+        </dl>
+      </div>
+      {siblings.length > 0 && (
+        <div class="card">
+          <h3 class="text-sm font-semibold text-ink-900">Other {state.region} states</h3>
+          <ul class="mt-4 space-y-2 text-sm">
+            {siblings.map((s) => (
+              <li><a href={`/nigeria/${s.slug}/`} class="text-ink-600 hover:text-brand-700">{s.name}</a></li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </aside>
+  </div>
+</Base>

@@ -1,0 +1,37 @@
+---
+interface State {
+  name: string; slug: string; capital: string | null; slogan: string | null;
+  region: string; postalCode: string | null; lgaCount: number; townCount: number;
+}
+interface Props { state: State }
+const { state } = Astro.props;
+
+const REGION_GRAD: Record<string, string> = {
+  'North West': 'from-amber-400 to-orange-500',
+  'North East': 'from-rose-400 to-red-500',
+  'North Central': 'from-emerald-400 to-green-500',
+  'South West': 'from-teal-400 to-cyan-500',
+  'South East': 'from-indigo-400 to-blue-500',
+  'South South': 'from-violet-400 to-purple-500',
+};
+const grad = REGION_GRAD[state.region] ?? 'from-brand-400 to-brand-600';
+const initials = state.name.replace(/[^A-Z]/g, '').slice(0, 2) || state.name.slice(0, 2);
+---
+<a
+  href={`/nigeria/${state.slug}/`}
+  class="card card-hover group flex flex-col overflow-hidden p-0 no-underline"
+>
+  <div class={`relative flex h-24 items-center justify-between bg-gradient-to-br ${grad} px-5 text-white`}>
+    <span class="text-2xl font-extrabold tracking-tight drop-shadow-sm">{initials}</span>
+    <span class="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-semibold backdrop-blur-sm">{state.region}</span>
+  </div>
+  <div class="flex flex-1 flex-col p-5">
+    <h3 class="text-lg font-bold text-ink-900 group-hover:text-brand-700">{state.name}</h3>
+    {state.slogan && <p class="mt-0.5 line-clamp-1 text-sm italic text-ink-500">“{state.slogan}”</p>}
+    <div class="mt-4 flex items-center justify-between border-t border-ink-100 pt-4 text-sm">
+      <span class="text-ink-500">Capital: <span class="font-medium text-ink-700">{state.capital ?? '—'}</span></span>
+      {state.postalCode && <span class="badge-code text-xs">{state.postalCode}</span>}
+    </div>
+    <p class="mt-3 text-xs text-ink-400">{state.lgaCount} local government areas · {state.townCount} towns</p>
+  </div>
+</a>

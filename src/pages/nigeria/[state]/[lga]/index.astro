@@ -1,0 +1,138 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import { STATES } from '../../../../lib/lookup';
+import { lgaSeo } from '../../../../data/seo.js';
+
+export function getStaticPaths() {
+  const paths = [];
+  for (const state of STATES) {
+    for (const lga of state.lgas) {
+      paths.push({
+        params: { state: state.slug, lga: lga.slug },
+        props: { state, lga },
+      });
+    }
+  }
+  return paths;
+}
+
+const { state, lga } = Astro.props;
+const codedTowns = lga.towns.filter((t) => t.postalCode);
+const neighborLgas = state.lgas.filter((l) => l.slug !== lga.slug).slice(0, 12);
+const hasOwnCode = !!lga.postalCode;
+const referenceCode = lga.postalCode ?? state.postalCode;
+
+const description = hasOwnCode
+  ? lgaSeo(lga, state)
+  : `${lga.name} is a local government area in ${state.name} State, ${state.region} Nigeria. The ${state.name} state postal code ${state.postalCode} covers ${state.name}'s capital region including ${lga.name}. Browse postal codes for nearby local government areas below.`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Place',
+  name: `${lga.name}, ${state.name}`,
+  description,
+  isPartOf: { '@type': 'AdministrativeArea', name: state.name },
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: lga.name,
+    addressRegion: state.name,
+    addressCountry: 'NG',
+    ...(referenceCode ? { postalCode: referenceCode } : {}),
+  },
+};
+
+const crumbs = [
+  { name: 'Nigeria', href: '/nigeria/' },
+  { name: state.name, href: `/nigeria/${state.slug}/` },
+  { name: lga.name },
+];
+---
+<Base
+  title={`${lga.name} Postal Code — ${state.name} State`}
+  description={description}
+  crumbs={crumbs}
+  jsonLd={jsonLd}
+>
+  <section class="border-b border-ink-100 bg-gradient-to-b from-ink-50 to-white">
+    <div class="container-x py-12">
+      <span class="chip-brand">{state.name} · LGA</span>
+      <div class="mt-4 flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">{lga.name}</h1>
+          <p class="mt-2 text-lg text-ink-500">Local Government Area, {state.name} State</p>
+        </div>
+        <div class="text-center">
+          <div class="text-xs uppercase tracking-wide text-ink-400">{hasOwnCode ? 'Postal code' : 'State code (reference)'}</div>
+          <div class={`mt-1 text-2xl !px-5 !py-2.5 ${hasOwnCode ? 'badge-code !bg-brand-600' : 'badge-code !bg-ink-600'}`}>{referenceCode ?? '—'}</div>
+          {!hasOwnCode && <p class="mt-1 text-xs text-ink-400">No LGA-specific code in dataset</p>}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container-x grid gap-12 py-14 lg:grid-cols-[1fr_300px]">
+    <main>
+      {codedTowns.length > 0 ? (
+        <section>
+          <h2 class="text-2xl font-bold sm:text-3xl">Towns &amp; postal codes in {lga.name}</h2>
+          <p class="mt-2 text-ink-500">Select a town to see its full address context and nearby codes.</p>
+          <div class="mt-6 overflow-hidden rounded-2xl border border-ink-200">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-ink-50 text-xs uppercase tracking-wide text-ink-500">
+                <tr>
+                  <th class="px-5 py-3 font-semibold">Town</th>
+                  <th class="px-5 py-3 font-semibold">Postal code</th>
+                  <th class="hidden px-5 py-3 font-semibold sm:table-cell">LGA</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-ink-100">
+                {codedTowns.map((t) => (
+                  <tr class="hover:bg-ink-50">
+                    <td class="px-5 py-3.5">
+                      <a href={`/nigeria/${state.slug}/${lga.slug}/${t.slug}/`} class="font-medium text-ink-900 hover:text-brand-700">{t.name}</a>
+                    </td>
+                    <td class="px-5 py-3.5"><span class="badge-code !bg-ink-100 !text-ink-800">{t.postalCode}</span></td>
+                    <td class="hidden px-5 py-3.5 text-ink-500 sm:table-cell">{lga.name}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : (
+        <section class="card border-brand-100 bg-brand-50/50">
+          <h2 class="text-xl font-bold text-ink-900">No town-level codes listed yet</h2>
+          <p class="mt-2 text-sm text-ink-600">Our open dataset doesn’t include town-level postal codes for {lga.name} yet. For mail and forms, the {state.name} state postal code <strong class="text-ink-900">{state.postalCode}</strong> is the correct reference for this area — it covers {state.capital || 'the state capital'} and the wider region.</p>
+          <p class="mt-3 text-sm text-ink-500">Looking for a nearby area? See the LGAs below, or <a class="link-brand" href="/search/">search by name</a>.</p>
+        </section>
+      )}
+
+      <section class="mt-12 prose-tight">
+        <h2 class="text-2xl font-bold">About {lga.name}</h2>
+        <p class="mt-4 text-ink-600">{description}</p>
+      </section>
+
+      <section class="mt-12">
+        <h2 class="text-xl font-bold text-ink-900">Other LGAs in {state.name}</h2>
+        <div class="mt-4 flex flex-wrap gap-2">
+          {neighborLgas.map((l) => (
+            <a href={`/nigeria/${state.slug}/${l.slug}/`} class="chip border border-ink-200 bg-white hover:border-brand-300 hover:text-brand-700">{l.name}{l.postalCode && <span class="ml-1 font-mono text-ink-400">{l.postalCode}</span>}</a>
+          ))}
+        </div>
+      </section>
+    </main>
+
+    <aside class="space-y-6">
+      <div class="card">
+        <h3 class="text-sm font-semibold text-ink-900">Quick facts</h3>
+        <dl class="mt-4 space-y-3 text-sm">
+          <div class="flex justify-between"><dt class="text-ink-500">State</dt><dd class="font-medium"><a href={`/nigeria/${state.slug}/`} class="text-brand-700">{state.name}</a></dd></div>
+          <div class="flex justify-between"><dt class="text-ink-500">Region</dt><dd class="font-medium text-ink-800">{state.region}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-500">Capital of state</dt><dd class="font-medium text-ink-800">{state.capital}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-500">Codes listed</dt><dd class="font-medium text-ink-800">{codedTowns.length}</dd></div>
+        </dl>
+        {referenceCode && <a href={`/postal-code/${referenceCode}/`} class="btn-secondary mt-4 w-full">View code {referenceCode}</a>}
+      </div>
+    </aside>
+  </div>
+</Base>
